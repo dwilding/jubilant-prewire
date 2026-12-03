@@ -1,9 +1,8 @@
-"""Integration tests: the real Charmhub API.
+"""Functional tests: the real Charmhub API.
 
 These validate the response-shape assumptions the unit tests' canned
 fixtures cannot: that Charmhub still returns the JSON shapes the client
-parses. They are not part of ``just unit``/``just functional`` and run
-only in the integration CI workflow.
+parses.
 """
 
 from jubilant_prewire import _charmhub

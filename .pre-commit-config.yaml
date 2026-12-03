@@ -34,6 +34,12 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+      - id: just-plugin
+        name: Run 'just plugin'
+        entry: uvx --from rust-just@1.59.0 just plugin
+        language: system
+        pass_filenames: false
+        always_run: true
       - id: just-functional
         name: Run 'just functional'
         entry: uvx --from rust-just@1.59.0 just functional

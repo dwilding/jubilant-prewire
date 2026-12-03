@@ -15,6 +15,8 @@ lint:
 
 unit: (test "tests/unit")
 
+plugin: (test "tests/plugin")
+
 functional: (test "tests/functional")
 
 [private]

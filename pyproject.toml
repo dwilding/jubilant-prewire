@@ -39,5 +39,6 @@ line-length = 99
 [tool.pytest.ini_options]
 testpaths = [
     "tests/unit",
+    "tests/plugin",
     "tests/functional",
 ]

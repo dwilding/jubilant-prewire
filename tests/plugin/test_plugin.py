@@ -1,4 +1,4 @@
-"""Functional tests: run the plugin through real pytest sessions.
+"""Plugin tests: run the plugin through real pytest sessions.
 
 Each test writes a small pytest project into a tmp dir and runs it as a
 subprocess, so the plugin activates through its entry point exactly as it

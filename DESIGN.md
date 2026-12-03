@@ -251,8 +251,8 @@ def pull_image(image: str, username: str, password: str, ctr: str, socket: str) 
 Three buckets:
 
 - **Unit** (`tests/unit/`): pure-Python behavior with all externals mocked — classification, Charmhub URL construction and response parsing, retry logic, ctr command construction, credential redaction, and the deploy-passthrough safety guarantee. Run with `just unit` (pre-commit and PRs).
-- **Functional** (`tests/functional/`): the plugin lifecycle through real pytest sessions. Each test writes a small pytest project and runs it as a subprocess, so the plugin activates through its entry point exactly as in a charm repo. Run with `just functional` (pre-commit and PRs).
-- **Integration** (`tests/integration/`): the real Charmhub API, validating that the response shapes the client parses still match what Charmhub returns. Not in the justfile; runs only in the integration CI workflow on PRs.
+- **Plugin** (`tests/plugin/`): the plugin lifecycle through real pytest sessions. Each test writes a small pytest project and runs it as a subprocess, so the plugin activates through its entry point exactly as in a charm repo. Run with `just plugin` (pre-commit and PRs).
+- **Functional** (`tests/functional/`): the real Charmhub API, validating that the response shapes the client parses still match what Charmhub returns. Run with `just functional` (pre-commit and PRs).
 
 ## Reference
 
