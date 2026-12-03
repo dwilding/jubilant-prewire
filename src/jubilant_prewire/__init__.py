@@ -1,4 +1,4 @@
-"""jubilant-prewire: pre-pull OCI images for K8s charm deploys in pytest.
+"""jubilant-prewire: pre-pull OCI images for Kubernetes charm deploys in pytest.
 
 A pytest plugin that intercepts ``jubilant.Juju.deploy`` calls, pulls the
 charm's OCI image into containerd before the deploy proceeds, then lets

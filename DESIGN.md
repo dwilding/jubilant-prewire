@@ -2,7 +2,7 @@
 
 ## Problem
 
-When you deploy K8s charms with OCI image resources on CI runners, the container image pull from `registry.jujucharms.com` can take 30 seconds to 7+ minutes. Jubilant's default `juju.wait()` timeout is 180 seconds. When the pull exceeds that, tests fail. The charm isn't broken; the network was slow.
+When you deploy Kubernetes charms with OCI image resources on CI runners, the container image pull from `registry.jujucharms.com` can take 30 seconds to 7+ minutes. Jubilant's default `juju.wait()` timeout is 180 seconds. When the pull exceeds that, tests fail. The charm isn't broken; the network was slow.
 
 jubilant-prewire moves the image pull out of the test's critical path. It intercepts `juju.deploy()` calls, pulls the charm's OCI image into containerd before the deploy proceeds, then lets jubilant do its work as normal. The image is already cached when the pod starts, so the pull is instant.
 
@@ -59,9 +59,9 @@ Both calls use `urllib.request` from the standard library.
 
 ### ctr and containerd discovery
 
-jubilant-prewire assumes concierge has set up the K8s environment.
+jubilant-prewire assumes concierge has set up the Kubernetes environment.
 
-**jjx detection**: before any discovery, jubilant-prewire checks whether the tests are running under [jjx](https://github.com/dwilding/jjx), the Docker-based Juju runtime. jjx is a valid environment for running charm integration tests, and under it the pre-pull is not just useless but harmful: jjx deploys Docker containers (pulling images itself, instantly), so a pre-pull would block each deploy for minutes pulling images into a containerd that jjx's workloads never use. Because jubilant-prewire is the component monkey-patching `deploy`, it is jubilant-prewire's responsibility to act gracefully in every valid test environment. Detection: jjx identifies itself in the Juju version string — its release marker is `jjx` (e.g. `4.0.14-jjx-amd64`) — which jubilant's `version()` method parses into the `release` field. If the release is `jjx`, skip all pre-pulls with a single info log.
+**jjx detection**: before any discovery, jubilant-prewire checks whether the tests are running under [jjx](https://github.com/dwilding/jjx), the Docker-based Juju runtime. jjx is a valid environment for running charm integration tests, and under it the pre-pull is not just useless but harmful: jjx deploys Docker containers (pulling images itself, instantly), so a pre-pull would block each deploy for minutes pulling images into a containerd that jjx's workloads never use. Because jubilant-prewire is the component monkey-patching `deploy`, it is jubilant-prewire's responsibility to act gracefully in every valid test environment. Detection: jjx identifies itself in the Juju version string — its release marker is `jjx` (for example, `4.0.14-jjx-amd64`) — which jubilant's `version()` method parses into the `release` field. If the release is `jjx`, skip all pre-pulls with a single info log.
 
 **ctr binary**: try `/snap/k8s/current/bin/ctr`, then `which ctr`. If you find neither, print a warning and skip all pulls. The tests still run — jubilant-prewire is best-effort.
 
@@ -73,7 +73,7 @@ jubilant-prewire assumes concierge has set up the K8s environment.
 
 For each candidate, check that the socket exists and that `ctr --address {candidate} -n k8s.io version` succeeds. A socket that exists but does not respond is worse than no socket at all: `ctr` hangs until its context deadline instead of failing fast.
 
-All probes and pulls go through `sudo -n` (passwordless sudo). The containerd socket is `root:root` with mode `srw-rw----` in every supported environment — GitHub Actions runners, Multipass, and LXD VMs all run tests as a non-root user — so a direct probe gets permission denied everywhere that matters. Root environments (e.g. containers without sudo) are not supported. If sudo is unavailable or no candidate responds, print a warning and skip all pulls.
+All probes and pulls go through `sudo -n` (passwordless sudo). The containerd socket is `root:root` with mode `srw-rw----` in every supported environment — GitHub Actions runners, Multipass, and LXD VMs all run tests as a non-root user — so a direct probe gets permission denied everywhere that matters. Root environments (containers without sudo, for example) are not supported. If sudo is unavailable or no candidate responds, print a warning and skip all pulls.
 
 **Namespace**: hardcoded to `k8s.io`.
 
@@ -145,9 +145,9 @@ A charm can have more than one oci-image resource (grafana-k8s and loki-k8s each
 ## What jubilant-prewire does NOT do
 
 - **Manual charm specification**: you can't tell jubilant-prewire which charms to pull. It intercepts deploy calls and pulls what it sees. If a charm is deployed through a code path that jubilant-prewire doesn't intercept, the image won't be pre-pulled.
-- **Machine charm filtering**: not needed. You run jubilant-prewire in a K8s charm repo. Machine charms don't have OCI image resources, so Charmhub returns nothing and jubilant-prewire skips them.
+- **Machine charm filtering**: not needed. You run jubilant-prewire in a Kubernetes charm repo. Machine charms don't have OCI image resources, so Charmhub returns nothing and jubilant-prewire skips them.
 - **Caching**: no cross-run caching. Each test session re-fetches image manifests and re-pulls. Containerd's own layer cache makes re-pulls fast if the image hasn't changed.
-- **Concurrency with environment setup**: the pull needs a responsive containerd socket, which only exists once the K8s environment is up, so the first deploy call blocks until the pull completes. You could overlap the pull with environment setup by backgrounding it and polling for a socket, but that adds failure-attribution complexity that isn't worth it for the initial version.
+- **Concurrency with environment setup**: the pull needs a responsive containerd socket, which only exists once the Kubernetes environment is up, so the first deploy call blocks until the pull completes. You could overlap the pull with environment setup by backgrounding it and polling for a socket, but that adds failure-attribution complexity that isn't worth it for the initial version.
 - **pytest-operator support**: jubilant-prewire intercepts `jubilant.Juju.deploy` only. Tests that use pytest-operator (libjuju's `Model.deploy`) aren't intercepted. This could be added later if needed.
 
 ## Dependencies
@@ -238,17 +238,21 @@ def find_ctr() -> str | None:
 
 
 def find_socket(ctr: str) -> str | None:
-    """Probe candidate sockets via sudo and return the first that responds."""
+    """Probe candidate sockets with sudo and return the first that responds."""
 
 
 def pull_image(image: str, username: str, password: str, ctr: str, socket: str) -> bool:
-    """Pull an image into containerd with retry, via sudo."""
+    """Pull an image into containerd with retry, using sudo."""
     # sudo -n -- ctr --address {socket} -n k8s.io image pull --user {user}:{pass} {image}
 ```
 
 ### Testing
 
-No unit tests yet. The plugin has been validated end-to-end: real Charmhub API and containerd on a dev VM, real GitHub Actions runners in CI (twice), and under the jjx runtime. Unit tests for classification, Charmhub parsing, and socket probing (mocked) are the main remaining gap.
+Three buckets:
+
+- **Unit** (`tests/unit/`): pure-Python behavior with all externals mocked — classification, Charmhub URL construction and response parsing, retry logic, ctr command construction, credential redaction, and the deploy-passthrough safety guarantee. Run with `just unit` (pre-commit and PRs).
+- **Functional** (`tests/functional/`): the plugin lifecycle through real pytest sessions. Each test writes a small pytest project and runs it as a subprocess, so the plugin activates through its entry point exactly as in a charm repo. Run with `just functional` (pre-commit and PRs).
+- **Integration** (`tests/integration/`): the real Charmhub API, validating that the response shapes the client parses still match what Charmhub returns. Not in the justfile; runs only in the integration CI workflow on PRs.
 
 ## Reference
 
@@ -336,7 +340,7 @@ jubilant-prewire logs through the `prewire` logger, defaulted to INFO so its pro
 - **DEBUG**: decision detail — classification choices, socket probing, the exact `ctr` command (with credentials redacted), charm info dumps.
 - **WARNING**: failures only.
 
-When pytest's live logging is active (e.g. `--log-cli-level=INFO`), records flow through pytest's handlers; otherwise a stdout handler is installed so the logs still appear. Credentials never appear in logs — the `--user` value is redacted to `<credentials>`.
+When pytest's live logging is active (with `--log-cli-level=INFO`, for example), records flow through pytest's handlers; otherwise a stdout handler is installed so the logs still appear. Credentials never appear in logs — the `--user` value is redacted to `<credentials>`.
 
 ## Validated in CI (2026-09-24)
 
@@ -373,7 +377,7 @@ After parallel bundle pulls, sudo-only discovery, and rebalanced logging landed,
 
 ## Validated under jjx (2026-10-03)
 
-The k8s-3 example charm (which deploys postgresql-k8s from Charmhub) ran under [jjx](https://github.com/dwilding/jjx), the Docker-based Juju runtime, with jubilant-prewire installed. All 3 tests passed in 27s. jubilant-prewire detected the jjx runtime via the version marker and skipped all pre-pulls with a single info log — no delay added, no warnings, no interference with jjx's virtual-charm deploys.
+The k8s-3 example charm (which deploys postgresql-k8s from Charmhub) ran under [jjx](https://github.com/dwilding/jjx), the Docker-based Juju runtime, with jubilant-prewire installed. All 3 tests passed in 27s. jubilant-prewire detected the jjx runtime from the version marker and skipped all pre-pulls with a single info log — no delay added, no warnings, no interference with jjx's virtual-charm deploys.
 
 ## Validated on a dev VM (2026-10-03)
 

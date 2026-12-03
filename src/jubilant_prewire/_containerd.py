@@ -1,4 +1,4 @@
-"""containerd discovery and image pulls via ``ctr``."""
+"""containerd discovery and image pulls using ``ctr``."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from pathlib import Path
 
 logger = logging.getLogger("prewire")
 
-# Namespace that the Kubernetes CRI plugin uses for images pulled via kubelet.
+# Namespace that the Kubernetes CRI plugin uses for images pulled by kubelet.
 NAMESPACE = "k8s.io"
 
 # Candidate ctr binaries, in order of preference. The k8s snap's ctr is
@@ -56,7 +56,7 @@ def find_ctr() -> str | None:
 
 
 def find_socket(ctr: str) -> str | None:
-    """Probe candidate sockets via sudo and return the first that responds.
+    """Probe candidate sockets with sudo and return the first that responds.
 
     The containerd socket is root-only in every supported environment
     (GitHub Actions runners, Multipass, and LXD VMs all run tests as a
@@ -71,15 +71,15 @@ def find_socket(ctr: str) -> str | None:
             continue
         logger.debug("socket: probing %s (sudo)", candidate)
         if _probe(ctr, candidate):
-            logger.info("socket: %s responds via sudo; using sudo for ctr", candidate)
+            logger.info("socket: %s responds with sudo; using sudo for ctr", candidate)
             return candidate
         logger.debug("socket: %s did not respond (sudo)", candidate)
-    logger.warning("socket: no candidate responded via sudo")
+    logger.warning("socket: no candidate responded with sudo")
     return None
 
 
 def _probe(ctr: str, socket: str) -> bool:
-    """Run a `ctr version` probe against *socket* via sudo; True if it responds."""
+    """Run a `ctr version` probe against *socket* with sudo; True if it responds."""
     command = ["sudo", "-n", "--", ctr, "--address", socket, "-n", NAMESPACE, "version"]
     try:
         result = subprocess.run(
@@ -109,7 +109,7 @@ def pull_image(image: str, username: str, password: str, ctr: str, socket: str) 
 
     Returns True if the pull succeeded. The k8s snap's ctr does not support
     ``--auth-file`` ("flag provided but not defined"), so credentials are
-    passed with ``--user``. The pull runs via ``sudo -n`` because the
+    passed with ``--user``. The pull runs under ``sudo -n`` because the
     containerd socket is root-only in every supported environment.
     """
     command = [
@@ -150,7 +150,7 @@ def pull_image(image: str, username: str, password: str, ctr: str, socket: str) 
                 time.sleep(_PULL_RETRY_DELAY)
             continue
         except OSError as exc:
-            # Transient spawn failures (e.g. fork under load) are retried
+            # Transient spawn failures (for example, fork under load) are retried
             # like any other pull failure.
             logger.warning(
                 "ctr: pull attempt %d/%d for %s raised %s",

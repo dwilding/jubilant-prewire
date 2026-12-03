@@ -153,7 +153,7 @@ def _discover() -> bool:
     if _socket is None:
         logger.warning("no responsive containerd socket; skipping image pre-pulls")
         return False
-    logger.info("using ctr %s, socket %s (via sudo)", _ctr, _socket)
+    logger.info("using ctr %s, socket %s (with sudo)", _ctr, _socket)
     return True
 
 
@@ -164,7 +164,7 @@ def _jjx_active() -> bool:
     running charm integration tests, but its deploys don't use containerd,
     so image pre-pulls would only add delay before each deploy. jjx
     identifies itself in the Juju version string (its release marker is
-    ``jjx``, e.g. ``4.0.14-jjx-amd64``), which jubilant's ``version()``
+    ``jjx``, for example ``4.0.14-jjx-amd64``), which jubilant's ``version()``
     parses into the ``release`` field. Because jubilant-prewire is the
     component monkey-patching ``deploy``, it is jubilant-prewire's
     responsibility to act gracefully in every valid test environment.
