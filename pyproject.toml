@@ -18,15 +18,15 @@ prewire = "jubilant_prewire._plugin"
 
 [dependency-groups]
 dev = [
-    "ruff==0.17.4",
+    "ruff==0.17.6",
     "pytest==9.2.0",
-    "ty==0.0.100",
-    "zizmor==1.32.0 ; python_full_version >= '3.11'",
+    "ty==0.0.111",
+    "zizmor==1.33.1 ; python_full_version >= '3.11'",
 ]
 
 [build-system]
 requires = [
-    "uv_build==0.13.7"
+    "uv_build==0.13.10"
 ]
 build-backend = "uv_build"
 
