@@ -1,6 +1,6 @@
 [project]
 name = "jubilant-prewire"
-version = "0.1.0.dev1"
+version = "0.1.0.dev2"
 description = "A pytest plugin that pre-pulls OCI images for Kubernetes charm deploys."
 authors = [
     { name = "Dave Wilding", email = "tech@dpw.me" },
